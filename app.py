@@ -8,6 +8,10 @@ from config import Config
 import models
 import os
 
+# Importaciones para generar el código QR
+import qrcode
+from io import BytesIO
+
 app = Flask(__name__)
 CORS(app)
 
@@ -32,6 +36,7 @@ def api_usuario():
         estado = models.registrar_o_actualizar_usuario(nombre)
         return jsonify(estado)
     except Exception as e:
+        print(f"Error en api_usuario: {e}")
         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/mascota', methods=['POST'])
@@ -48,6 +53,7 @@ def api_mascota():
         estado = models.actualizar_tema_mascota(id_usuario, tema_color)
         return jsonify(estado)
     except Exception as e:
+        print(f"Error en api_mascota: {e}")
         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/meta', methods=['POST'])
@@ -58,10 +64,14 @@ def api_meta():
     titulo = datos.get('titulo')
     monto_objetivo = datos.get('monto_objetivo')
 
+    if not id_usuario:
+        return jsonify({"error": "Falta el ID de usuario"}), 400
+
     try:
         estado = models.actualizar_meta_activa(id_usuario, titulo, monto_objetivo)
         return jsonify(estado)
     except Exception as e:
+        print(f"Error en api_meta: {e}")
         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/ahorro', methods=['POST'])
@@ -73,12 +83,16 @@ def api_ahorro():
     monto = datos.get('monto')
     id_categoria = datos.get('id_categoria')
 
+    if not id_usuario:
+        return jsonify({"error": "Falta el ID de usuario"}), 400
+
     try:
         models.crear_ahorro(id_usuario, concepto, monto, id_categoria)
         # Devolvemos el estado actualizado para que el frontend se refresque
         estado = models.obtener_estado_completo(id_usuario)
         return jsonify(estado)
     except Exception as e:
+        print(f"Error en api_ahorro: {e}")
         return jsonify({"error": str(e)}), 500
 
 @app.route('/api/logout', methods=['POST'])
@@ -86,13 +100,9 @@ def api_logout():
     """Ruta simple para cerrar sesión (el frontend solo limpia su memoria)."""
     return jsonify({"mensaje": "Sesión cerrada"}), 200
 
-import qrcode
-from io import BytesIO
-from flask import send_file
-
 @app.route('/api/qr')
 def api_qr():
-    """Genera un código QR con el progreso del usuario."""
+    """Genera un código QR con un mensaje de ahorro."""
     qr = qrcode.QRCode(
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_L,
@@ -100,14 +110,14 @@ def api_qr():
         border=4,
     )
     
-    # El contenido del QR
     contenido = "¡Estoy ahorrando con AxoAhorro!"
     qr.add_data(contenido)
     qr.make(fit=True)
 
+    # Colores personalizados para el QR
     img = qr.make_image(fill_color="#1E293B", back_color="#FDFBF7")
     
-    # Guardamos la imagen en memoria para enviarla al navegador
+    # Guardamos en memoria
     img_io = BytesIO()
     img.save(img_io, 'PNG')
     img_io.seek(0)
