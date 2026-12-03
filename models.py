@@ -1,5 +1,5 @@
 # ==========================================
-# ARCHIVO: models.py
+# ARCHIVO: models.py (CORREGIDO)
 # ==========================================
 from datetime import date, datetime
 import pymysql
@@ -7,7 +7,6 @@ from pymysql.cursors import DictCursor
 from config import Config
 
 def obtener_conexion():
-    """Crea y devuelve una conexión a la base de datos MySQL."""
     params = {
         "host": Config.DB_HOST,
         "port": Config.DB_PORT,
@@ -23,7 +22,6 @@ def obtener_conexion():
     return pymysql.connect(**params)
 
 def registrar_o_actualizar_usuario(nombre: str):
-    """Busca un usuario por nombre. Si no existe, lo crea junto con su mascota y meta."""
     nombre_limpio = nombre.strip()
     if not nombre_limpio:
         raise ValueError("El nombre es obligatorio.")
@@ -31,34 +29,18 @@ def registrar_o_actualizar_usuario(nombre: str):
     conn = obtener_conexion()
     try:
         with conn.cursor() as cur:
-            # Buscamos si el usuario ya existe
             cur.execute("SELECT id_usuario FROM usuarios WHERE LOWER(nombre) = LOWER(%s) LIMIT 1", (nombre_limpio,))
             existente = cur.fetchone()
 
             if existente:
                 id_usuario = existente["id_usuario"]
             else:
-                # Si es nuevo, lo insertamos
                 cur.execute("INSERT INTO usuarios (nombre) VALUES (%s)", (nombre_limpio,))
                 id_usuario = cur.lastrowid
 
-                # Creamos su mascota ajolote
-                cur.execute("""
-                    INSERT INTO mascotas (id_usuario, nombre_mascota, tema_color)
-                    VALUES (%s, 'Axo', 'rosa_clasico')
-                """, (id_usuario,))
-
-                # Creamos su meta inicial
-                cur.execute("""
-                    INSERT INTO metas (id_usuario, titulo, monto_objetivo, monto_actual)
-                    VALUES (%s, 'Mi primer ahorro', 1000.00, 0.00)
-                """, (id_usuario,))
-
-                # Creamos su registro de rachas
-                cur.execute("""
-                    INSERT INTO rachas (id_usuario, racha_actual, mejor_racha)
-                    VALUES (%s, 0, 0)
-                """, (id_usuario,))
+                cur.execute("INSERT INTO mascotas (id_usuario, nombre_mascota, tema_color) VALUES (%s, 'Axo', 'rosa_clasico')", (id_usuario,))
+                cur.execute("INSERT INTO metas (id_usuario, titulo, monto_objetivo, monto_actual) VALUES (%s, 'Mi primer ahorro', 1000.00, 0.00)", (id_usuario,))
+                cur.execute("INSERT INTO rachas (id_usuario, racha_actual, mejor_racha) VALUES (%s, 0, 0)", (id_usuario,))
 
         conn.commit()
         return obtener_estado_completo(id_usuario)
@@ -69,7 +51,6 @@ def registrar_o_actualizar_usuario(nombre: str):
         conn.close()
 
 def actualizar_tema_mascota(id_usuario: int, tema_color: str):
-    """Cambia el color del ajolote basado en los temas predefinidos."""
     if tema_color not in Config.TEMAS_AJOLOTE:
         raise ValueError("Tema de color no válido.")
     tema = Config.TEMAS_AJOLOTE[tema_color]
@@ -91,7 +72,6 @@ def actualizar_tema_mascota(id_usuario: int, tema_color: str):
         conn.close()
 
 def actualizar_meta_activa(id_usuario: int, titulo: str, monto_objetivo: float):
-    """Actualiza la meta actual del usuario o crea una nueva."""
     conn = obtener_conexion()
     try:
         with conn.cursor() as cur:
@@ -99,49 +79,52 @@ def actualizar_meta_activa(id_usuario: int, titulo: str, monto_objetivo: float):
             meta = cur.fetchone()
             
             if meta:
+                # CORRECCIÓN: Quitamos el icono de la consulta SQL porque la tabla no lo tiene
                 cur.execute("UPDATE metas SET titulo = %s, monto_objetivo = %s WHERE id_meta = %s", (titulo.strip(), float(monto_objetivo), meta["id_meta"]))
             else:
                 cur.execute("INSERT INTO metas (id_usuario, titulo, monto_objetivo, monto_actual) VALUES (%s, %s, %s, 0.00)", (id_usuario, titulo.strip(), float(monto_objetivo)))
         conn.commit()
         return obtener_estado_completo(id_usuario)
-    except Exception:
+    except Exception as e:
         conn.rollback()
+        print(f"Error en actualizar_meta_activa: {e}") # Esto nos dirá en los logs si falla algo
         raise
     finally:
         conn.close()
 
 def crear_ahorro(id_usuario: int, concepto: str, monto: float, id_categoria: int = None):
-    """Registra un nuevo ahorro, actualiza la racha y la meta activa."""
     conn = obtener_conexion()
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT id_meta FROM metas WHERE id_usuario = %s AND estado = 'activa' LIMIT 1", (id_usuario,))
             meta = cur.fetchone()
+            
+            # CORRECCIÓN: Si por alguna razón el usuario no tiene meta, le creamos una por defecto para que no falle
             if not meta:
-                raise ValueError("El usuario no tiene una meta activa.")
+                cur.execute("INSERT INTO metas (id_usuario, titulo, monto_objetivo, monto_actual) VALUES (%s, 'Ahorro General', 1000.00, 0.00)", (id_usuario,))
+                id_meta = cur.lastrowid
+            else:
+                id_meta = meta["id_meta"]
             
             cur.execute("""
                 INSERT INTO ahorros (id_usuario, id_meta, id_categoria, concepto, monto)
                 VALUES (%s, %s, %s, %s, %s)
-            """, (id_usuario, meta["id_meta"], id_categoria, concepto.strip(), float(monto)))
+            """, (id_usuario, id_meta, id_categoria, concepto.strip(), float(monto)))
             
-            # Actualizamos la racha
             _actualizar_racha_en_cursor(cur, id_usuario)
-            
-            # Sumamos el monto a la meta
-            cur.execute("UPDATE metas SET monto_actual = monto_actual + %s WHERE id_meta = %s", (float(monto), meta["id_meta"]))
+            cur.execute("UPDATE metas SET monto_actual = monto_actual + %s WHERE id_meta = %s", (float(monto), id_meta))
 
         conn.commit()
         recalcular_logros_y_nivel(id_usuario)
         return True
-    except Exception:
+    except Exception as e:
         conn.rollback()
+        print(f"Error en crear_ahorro: {e}")
         raise
     finally:
         conn.close()
 
 def _actualizar_racha_en_cursor(cur, id_usuario: int):
-    """Calcula si el usuario mantuvo su racha de ahorro diaria."""
     hoy = date.today()
     cur.execute("SELECT racha_actual, mejor_racha, ultima_fecha_ahorro FROM rachas WHERE id_usuario = %s", (id_usuario,))
     racha = cur.fetchone()
@@ -172,7 +155,6 @@ def _actualizar_racha_en_cursor(cur, id_usuario: int):
     cur.execute("UPDATE rachas SET racha_actual = %s, mejor_racha = %s, ultima_fecha_ahorro = %s WHERE id_usuario = %s", (nueva_racha, nuevo_mejor, hoy, id_usuario))
 
 def recalcular_logros_y_nivel(id_usuario: int):
-    """Revisa los ahorros del usuario y le asigna nivel y logros."""
     conn = obtener_conexion()
     try:
         with conn.cursor() as cur:
@@ -196,7 +178,6 @@ def recalcular_logros_y_nivel(id_usuario: int):
         conn.close()
 
 def listar_ahorros(id_usuario: int):
-    """Devuelve la lista de todos los ahorros del usuario."""
     conn = obtener_conexion()
     try:
         with conn.cursor() as cur:
@@ -219,7 +200,6 @@ def listar_ahorros(id_usuario: int):
         conn.close()
 
 def obtener_estado_completo(id_usuario: int):
-    """Recopila toda la info del usuario para enviarla al HTML."""
     conn = obtener_conexion()
     try:
         with conn.cursor() as cur:
@@ -239,6 +219,8 @@ def obtener_estado_completo(id_usuario: int):
                 meta["monto_objetivo"] = float(meta["monto_objetivo"])
                 meta["monto_actual"] = float(meta["monto_actual"])
                 meta["porcentaje"] = min(100.0, round((meta["monto_actual"] / meta["monto_objetivo"]) * 100, 1)) if meta["monto_objetivo"] > 0 else 0.0
+                # Agregamos un icono por defecto para que el HTML no falle
+                meta["icono"] = "🎯"
 
             cur.execute("SELECT * FROM rachas WHERE id_usuario = %s LIMIT 1", (id_usuario,))
             racha = cur.fetchone()
