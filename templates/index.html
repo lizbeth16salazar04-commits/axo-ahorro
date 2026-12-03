@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AxoAhorro - Rastreador de Gastos Hormiga Gamificado</title>
   
+  <!-- Cargamos Tailwind CSS para los estilos responsivos -->
   <script src="https://cdn.tailwindcss.com"></script>
+  
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -179,7 +181,7 @@
           </form>
         </div>
 
-        <!-- Historial (Con opción de eliminar) -->
+        <!-- Historial -->
         <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-display font-bold text-lg text-[#1E293B]">📜 Historial</h3>
@@ -444,7 +446,11 @@
 
       const res = await fetch('/api/ahorro', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_usuario: estadoApp.usuario.id_usuario, concepto, monto })
+        body: JSON.stringify({ 
+          id_usuario: estadoApp.usuario.id_usuario, // ID corregido
+          concepto: concepto, 
+          monto: monto 
+        })
       });
       const data = await res.json();
       if (res.ok) {
@@ -457,7 +463,6 @@
     async function eliminarRegistro(idAhorro) {
       const res = await fetch(`/api/ahorros/${idAhorro}`, { method: 'DELETE' });
       if (res.ok) {
-        // Recargamos el estado completo para actualizar todo
         const resEstado = await fetch('/api/usuario', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ nombre: estadoApp.usuario.nombre })
@@ -481,11 +486,23 @@
       const titulo = document.getElementById('modalMetaTitulo').value.trim();
       const monto_objetivo = parseFloat(document.getElementById('modalMetaMonto').value);
       const icono = document.getElementById('modalMetaIcono').value;
+      
+      if (!estadoApp || !estadoApp.usuario) {
+          alert("Error: No hay sesión activa.");
+          return;
+      }
+
       const res = await fetch(`/api/meta`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_usuario: estadoApp.usuario.id_usuario, titulo, monto_objetivo, icono })
+        body: JSON.stringify({ 
+          id_usuario: estadoApp.usuario.id_usuario, // ID corregido
+          titulo: titulo, 
+          monto_objetivo: monto_objetivo, 
+          icono: icono 
+        })
       });
       if (res.ok) { estadoApp = await res.json(); cerrarModalMeta(); renderDashboard(); }
+      else { alert("Error al guardar la meta."); }
     }
 
     // --- RENDERIZADO GENERAL ---
@@ -520,7 +537,6 @@
         document.getElementById('metaPorcentaje').textContent = `${meta.porcentaje}%`;
         document.getElementById('metaFaltante').textContent = `Faltan $${faltante.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
         
-        // Animación del sendero
         document.getElementById('senderoFill').style.width = `${meta.porcentaje}%`;
         document.getElementById('senderoAxoDot').style.left = `calc(${Math.min(96, meta.porcentaje)}%)`;
         document.getElementById('textoMotivacion').textContent = meta.porcentaje >= 100 ? '🎉 ¡Meta lograda!' : `¡Llevas ${meta.porcentaje}%!`;
