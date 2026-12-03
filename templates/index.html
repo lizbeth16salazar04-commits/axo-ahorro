@@ -4,54 +4,49 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AxoAhorro - Rastreador de Gastos Hormiga Gamificado</title>
-  <!-- Cargamos Tailwind CSS para estilos rápidos y responsivos -->
+  
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  
   <style>
-    /* Tipografía general y colores base de la interfaz */
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #FDFBF7;
       color: #1E293B;
+      /* Espacio para que el menú inferior no tape el contenido en celular */
+      padding-bottom: 85px; 
     }
-    .font-display {
-      font-family: 'Fredoka', sans-serif;
-    }
-    /* Animación suave de flotación para la mascota ajolote */
+    .font-display { font-family: 'Fredoka', sans-serif; }
+    
     @keyframes floatAxo {
       0%, 100% { transform: translateY(0px) rotate(0deg); }
       50% { transform: translateY(-7px) rotate(1.5deg); }
     }
-    /* Animación de celebración al registrar un ahorro */
+    .axo-float { animation: floatAxo 3.2s ease-in-out infinite; }
+    
     @keyframes celebrateAxo {
       0% { transform: scale(1) translateY(0); }
       30% { transform: scale(1.16) translateY(-16px) rotate(-5deg); }
       65% { transform: scale(1.12) translateY(-10px) rotate(5deg); }
       100% { transform: scale(1) translateY(0) rotate(0deg); }
     }
-    .axo-float {
-      animation: floatAxo 3.2s ease-in-out infinite;
-    }
-    .axo-celebrate {
-      animation: celebrateAxo 0.7s ease-out;
-    }
-    /* Marco simulado para probar cómo se ve en teléfono */
-    .phone-frame {
-      max-width: 410px;
-      margin: 0 auto;
-      border: 10px solid #1E293B;
-      border-radius: 38px;
-      box-shadow: 0 25px 50px -12px rgba(30, 41, 59, 0.25);
-      background: #FDFBF7;
-      overflow: hidden;
+    .axo-celebrate { animation: celebrateAxo 0.7s ease-out; }
+
+    /* Lógica de pestañas */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
 <body class="min-h-screen bg-[#FDFBF7] text-[#1E293B]">
 
-  <!-- Barra superior: marca y botones para cambiar entre Vista Laptop, Vista Teléfono y Pantalla Inicio -->
+  <!-- BARRA SUPERIOR -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E5E7EB] px-4 py-3">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
@@ -61,309 +56,237 @@
           <p class="text-xs text-[#64748B]">Gastos Hormiga Gamificados</p>
         </div>
       </div>
-
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btnViewLaptop" onclick="setViewport('laptop')"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#10B981] text-white shadow-sm">
-          💻 Vista Laptop
-        </button>
-        <button id="btnViewPhone" onclick="setViewport('phone')"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#F4FBF8] text-[#1E293B] border border-[#E5E7EB]">
-          📱 Vista Teléfono
-        </button>
-        <!-- NUEVO: Botón para cerrar sesión -->
-        <button onclick="cerrarSesion()"
-          class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-[#64748B] border border-[#E5E7EB]">
+        <button onclick="cerrarSesion()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-[#64748B] border border-[#E5E7EB]">
           🚪 Cerrar Sesión
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Contenedor principal que se adapta entre modo laptop y modo teléfono -->
-  <main id="viewportWrapper" class="max-w-7xl mx-auto px-4 py-6 transition-all duration-300">
+  <!-- CONTENEDOR PRINCIPAL (Estilo App Móvil centrada) -->
+  <main class="max-w-md mx-auto px-4 py-6">
 
-    <!-- 1. PANTALLA DE INICIO: solicita el nombre y el PIN -->
-    <section id="onboardingScreen" class="max-w-md mx-auto bg-white rounded-3xl border border-[#E5E7EB] shadow-xl p-7 text-center hidden">
+    <!-- PANTALLA 1: INICIO DE SESIÓN -->
+    <section id="onboardingScreen" class="bg-white rounded-3xl border border-[#E5E7EB] shadow-xl p-7 text-center hidden">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F4FBF8] border border-[#10B981]/30 text-[#059669] text-xs font-bold mb-4">
-        🔒 Privado y seguro • Tu nombre y PIN
+        🔒 Privado y seguro • Solo tu nombre
       </div>
-
-      <!-- Aquí se inyecta el SVG del ajolote interactivo -->
       <div id="onboardingAxoContainer" class="w-48 h-44 mx-auto my-2 axo-float"></div>
-
-      <h2 class="font-display text-3xl font-bold text-[#1E293B] mt-2">¡Bienvenido a AxoAhorro!</h2>
-      <p class="text-sm text-[#64748B] mt-1">
-        Elige el color de tu ajolote, escribe tu nombre y tu PIN secreto.
-      </p>
-
-      <!-- Selector de los 4 colores del ajolote -->
+      <h2 class="font-display text-3xl font-bold text-[#1E293B] mt-2">¡Bienvenido!</h2>
+      <p class="text-sm text-[#64748B] mt-1">Elige el color de tu ajolote y escribe tu nombre.</p>
+      
       <div class="mt-4">
         <p class="text-xs font-bold uppercase tracking-wider text-[#64748B] mb-2">Color de tu Ajolote</p>
         <div class="flex justify-center gap-2.5" id="onboardingColorPicker"></div>
       </div>
 
-      <!-- Formulario con nombre y PIN -->
       <form onsubmit="iniciarSesionNombre(event)" class="mt-6 space-y-3">
-        <input
-          id="inputNombreUsuario"
-          type="text"
-          maxlength="40"
-          required
-          placeholder="Escribe tu nombre (ej. Liz)"
-          class="w-full px-4 py-3.5 rounded-2xl bg-[#F4FBF8] border-2 border-[#E5E7EB] focus:border-[#10B981] focus:outline-none text-center font-bold text-lg text-[#1E293B]"
-        />
-        <!-- NUEVO: Input para el PIN -->
-        <input
-          id="inputPinUsuario"
-          type="password"
-          inputmode="numeric"
-          maxlength="10"
-          required
-          placeholder="Tu PIN secreto (ej. 1234)"
-          class="w-full px-4 py-3.5 rounded-2xl bg-[#F4FBF8] border-2 border-[#E5E7EB] focus:border-[#10B981] focus:outline-none text-center font-bold text-lg text-[#1E293B] tracking-widest"
-        />
-        <button
-          id="btnEmpezar"
-          type="submit"
-          class="w-full py-3.5 rounded-2xl bg-[#10B981] hover:bg-[#059669] text-white font-display font-bold text-lg shadow-lg shadow-[#10B981]/25 transition active:scale-[0.99]">
+        <input id="inputNombreUsuario" type="text" maxlength="40" required placeholder="Escribe tu nombre (ej. Liz)" class="w-full px-4 py-3.5 rounded-2xl bg-[#F4FBF8] border-2 border-[#E5E7EB] focus:border-[#10B981] focus:outline-none text-center font-bold text-lg text-[#1E293B]" />
+        <button id="btnEmpezar" type="submit" class="w-full py-3.5 rounded-2xl bg-[#10B981] hover:bg-[#059669] text-white font-display font-bold text-lg shadow-lg shadow-[#10B981]/25 transition active:scale-[0.99]">
           ¡Entrar a mi cuenta! 🚀
         </button>
       </form>
-
-      <!-- Mensaje de error visible si el backend o MySQL reporta un problema -->
       <p id="onboardingError" class="hidden mt-3 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
     </section>
 
-    <!-- 2. TABLERO PRINCIPAL GAMIFICADO -->
-    <section id="dashboardScreen" class="hidden space-y-5">
-
-      <!-- Saludo personalizado, racha, nivel y botón de QR -->
-      <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <div id="headerMiniAxo" onclick="rotarColorAjolote()" title="Clic para cambiar color del ajolote"
-            class="w-14 h-14 rounded-2xl bg-[#F4FBF8] border border-[#E5E7EB] flex items-center justify-center cursor-pointer hover:scale-105 transition"></div>
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-[#059669]">Tu compañero de ahorro</span>
-            <h2 id="saludoUsuario" class="font-display text-2xl sm:text-3xl font-bold text-[#1E293B]">¡HOLA! 👋</h2>
+    <!-- PANTALLA 2: TABLERO PRINCIPAL (CON PESTAÑAS) -->
+    <section id="dashboardScreen" class="hidden">
+      
+      <!-- PESTAÑA 1: INICIO -->
+      <div id="tab-inicio" class="tab-content active space-y-5">
+        <!-- Saludo y Racha -->
+        <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div id="headerMiniAxo" onclick="rotarColorAjolote()" class="w-12 h-12 rounded-2xl bg-[#F4FBF8] flex items-center justify-center cursor-pointer hover:scale-105 transition"></div>
+            <div>
+              <p class="text-[11px] font-bold text-[#059669] uppercase">Tu compañero</p>
+              <h2 id="saludoUsuario" class="font-display text-xl font-bold text-[#1E293B]">¡HOLA! 👋</h2>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <div class="px-3 py-1.5 rounded-xl bg-[#FFF7ED] border border-[#FDBA74] text-center">
+              <p class="text-[9px] font-bold text-[#9A3412]">RACHA</p>
+              <p id="textoRacha" class="font-display font-bold text-sm text-[#EA580C]">0d</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] text-center">
+              <p class="text-[9px] font-bold text-[#4338CA]">NIVEL</p>
+              <p id="textoNivel" class="font-display font-bold text-sm text-[#6366F1]">1</p>
+            </div>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="px-4 py-2 rounded-2xl bg-[#FFF7ED] border border-[#FDBA74] flex items-center gap-2">
-            <span class="text-xl">🔥</span>
-            <div>
-              <p class="text-[11px] font-bold text-[#9A3412] leading-none">RACHA ACTUAL</p>
-              <p id="textoRacha" class="font-display font-bold text-base text-[#EA580C]">0 días</p>
+        <!-- Ajolote Principal y Sendero -->
+        <div class="bg-gradient-to-b from-[#F4FBF8] to-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm text-center relative">
+          <div class="flex items-center justify-between mb-2">
+            <span id="badgeNombreMascota" class="px-3 py-1 rounded-full bg-white border border-[#E5E7EB] text-xs font-bold text-[#1E293B]">🦎 Axo</span>
+            <div id="dashboardColorPicker" class="flex items-center gap-1.5"></div>
+          </div>
+          <div id="mainAxoContainer" class="w-48 h-44 mx-auto my-1 axo-float"></div>
+
+          <!-- Barra de Sendero -->
+          <div class="mt-2 bg-white/90 rounded-2xl p-3 border border-[#E5E7EB]">
+            <div class="flex justify-between text-[10px] font-bold text-[#64748B] mb-1.5">
+              <span>Inicio</span>
+              <span id="textoMotivacion" class="text-[#059669]">¡Ahorra hoy!</span>
+              <span id="metaEmojiDestino">🏖️ Meta</span>
+            </div>
+            <div class="relative h-3 rounded-full bg-[#E5E7EB]">
+              <div id="senderoFill" class="h-full rounded-full bg-[#10B981] transition-all duration-500" style="width: 0%;"></div>
+              <div id="senderoAxoDot" class="absolute -top-2.5 -ml-3 w-8 h-8 rounded-full bg-white border-2 border-[#10B981] shadow flex items-center justify-center text-sm transition-all duration-500" style="left: 0%;">🦎</div>
             </div>
           </div>
+        </div>
 
-          <div class="px-4 py-2 rounded-2xl bg-[#EEF2FF] border border-[#C7D2FE] flex items-center gap-2">
-            <span class="text-xl">⭐</span>
+        <!-- Meta Activa -->
+        <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#FF6B8B]">Meta Activa</span>
+            <button onclick="abrirModalMeta()" class="text-xs font-bold px-3 py-1 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB]">✏️ Editar</button>
+          </div>
+          <div class="flex items-center gap-3 mb-3">
+            <div id="metaIcono" class="w-10 h-10 rounded-xl bg-[#FF6B8B]/15 flex items-center justify-center text-xl">🏖️</div>
             <div>
-              <p class="text-[11px] font-bold text-[#4338CA] leading-none">NIVEL AXO</p>
-              <p id="textoNivel" class="font-display font-bold text-base text-[#6366F1]">Nivel 1</p>
+              <h3 id="metaTitulo" class="font-display font-bold text-lg text-[#1E293B]">Viaje</h3>
+              <p id="metaSubtitulo" class="text-xs text-[#64748B]">$0.00 de $4,500.00</p>
             </div>
           </div>
-
-          <button onclick="abrirModalQR()"
-            class="px-3.5 py-2.5 rounded-2xl bg-[#F4FBF8] hover:bg-[#10B981]/10 border border-[#E5E7EB] text-xs font-bold text-[#1E293B] transition">
-            📱 QR Progreso
-          </button>
+          <div class="w-full h-3 rounded-full bg-[#F4FBF8] border border-[#E5E7EB] overflow-hidden">
+            <div id="barraProgresoMeta" class="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#6366F1] transition-all duration-500" style="width: 0%;"></div>
+          </div>
+          <div class="flex justify-between items-center mt-2 text-xs font-bold">
+            <span id="metaPorcentaje" class="text-[#059669]">0%</span>
+            <span id="metaFaltante" class="text-[#64748B]">Faltan $4,500.00</span>
+          </div>
         </div>
       </div>
 
-      <!-- Grid de 3 columnas en laptop y 1 columna en vista teléfono -->
-      <div id="dashboardGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- PESTAÑA 2: AHORROS -->
+      <div id="tab-ahorros" class="tab-content space-y-5">
+        <!-- Botones Rápidos -->
+        <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
+          <h3 class="font-display font-bold text-lg text-[#1E293B]">⚡ Antojo Evitado</h3>
+          <p class="text-xs text-[#64748B] mb-3">Toca lo que evitaste comprar hoy:</p>
+          <div id="botonesRapidosGrid" class="grid grid-cols-2 gap-2.5 mb-4"></div>
 
-        <!-- Columna izquierda: Meta activa y medallas desbloqueadas -->
-        <div id="colLeft" class="lg:col-span-4 space-y-5">
-          <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-bold uppercase tracking-wider text-[#FF6B8B]">Meta Activa</span>
-              <button onclick="abrirModalMeta()"
-                class="text-xs font-bold px-3 py-1 rounded-xl bg-[#FDFBF7] hover:bg-slate-100 border border-[#E5E7EB] text-[#1E293B]">
-                ✏️ Cambiar Meta
-              </button>
+          <form onsubmit="registrarAhorroPersonalizado(event)" class="pt-3 border-t border-[#E5E7EB] space-y-2">
+            <p class="text-xs font-bold text-[#64748B]">¿Depósito extra?</p>
+            <div class="flex gap-2">
+              <input id="customConcepto" type="text" required placeholder="Ej. Depósito" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm focus:outline-none" />
+              <input id="customMonto" type="number" step="0.01" min="1" required placeholder="$50" class="w-20 px-3 py-2 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm font-bold focus:outline-none" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#10B981] text-white font-bold">+</button>
             </div>
-
-            <div class="flex items-center gap-3 mb-4">
-              <div id="metaIcono" class="w-12 h-12 rounded-2xl bg-[#FF6B8B]/15 flex items-center justify-center text-2xl">🏖️</div>
-              <div>
-                <h3 id="metaTitulo" class="font-display font-bold text-xl text-[#1E293B]">Viaje a la Playa</h3>
-                <p id="metaSubtitulo" class="text-xs text-[#64748B]">$0.00 de $4,500.00 ahorrados</p>
-              </div>
-            </div>
-
-            <div class="w-full h-4 rounded-full bg-[#F4FBF8] border border-[#E5E7EB] overflow-hidden">
-              <div id="barraProgresoMeta"
-                class="h-full rounded-full bg-gradient-to-r from-[#10B981] to-[#6366F1] transition-all duration-500"
-                style="width: 0%;"></div>
-            </div>
-            <div class="flex justify-between items-center mt-2 text-xs font-bold">
-              <span id="metaPorcentaje" class="text-[#059669]">0% completado</span>
-              <span id="metaFaltante" class="text-[#64748B]">Faltan $4,500.00</span>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
-            <h3 class="font-display font-bold text-lg text-[#1E293B] mb-3">🏅 Medallas de Ahorro</h3>
-            <div id="listaLogros" class="grid grid-cols-2 gap-2.5"></div>
-          </div>
+          </form>
         </div>
 
-        <!-- Columna central: Mascota ajolote, sendero de progreso y botones rápidos -->
-        <div id="colCenter" class="lg:col-span-4 space-y-5">
-          <div class="bg-gradient-to-b from-[#F4FBF8] to-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm text-center relative overflow-hidden">
-            <div class="flex items-center justify-between mb-2">
-              <span id="badgeNombreMascota" class="px-3 py-1 rounded-full bg-white border border-[#E5E7EB] text-xs font-bold text-[#1E293B]">
-                🦎 Axo está feliz
-              </span>
-              <div id="dashboardColorPicker" class="flex items-center gap-1.5"></div>
-            </div>
-
-            <div id="mainAxoContainer" class="w-52 h-48 mx-auto my-1 axo-float"></div>
-
-            <div class="mt-2 bg-white/90 rounded-2xl p-3 border border-[#E5E7EB]">
-              <div class="flex justify-between text-[11px] font-bold text-[#64748B] mb-1.5">
-                <span>Inicio</span>
-                <span id="textoMotivacion" class="text-[#059669]">¡Evita un antojo hoy!</span>
-                <span id="metaEmojiDestino">🏖️ Meta</span>
-              </div>
-              <div class="relative h-3 rounded-full bg-[#E5E7EB]">
-                <div id="senderoFill" class="h-full rounded-full bg-[#10B981] transition-all duration-500" style="width: 0%;"></div>
-                <div id="senderoAxoDot"
-                  class="absolute -top-2.5 -ml-3 w-8 h-8 rounded-full bg-white border-2 border-[#10B981] shadow flex items-center justify-center text-sm transition-all duration-500"
-                  style="left: 0%;">🦎</div>
-              </div>
-            </div>
+        <!-- Historial (Con opción de eliminar) -->
+        <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-lg text-[#1E293B]">📜 Historial</h3>
+            <span id="contadorVictorias" class="px-2 py-1 rounded-lg bg-[#F4FBF8] text-[#059669] font-bold text-[10px]">0</span>
           </div>
-
-          <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
-            <h3 class="font-display font-bold text-lg text-[#1E293B]">⚡ Antojo Evitado (1 Clic)</h3>
-            <p class="text-xs text-[#64748B] mb-3">Toca lo que evitaste comprar hoy para sumar ese dinero a tu meta:</p>
-
-            <div id="botonesRapidosGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4"></div>
-
-            <!-- Formulario para registrar un depósito directo o ahorro extra -->
-            <form onsubmit="registrarAhorroPersonalizado(event)" class="pt-3 border-t border-[#E5E7EB] space-y-2">
-              <p class="text-xs font-bold text-[#64748B]">¿Depósito hoy o ahorro extra?</p>
-              <div class="flex gap-2">
-                <input id="customConcepto" type="text" required placeholder="Ej. Depósito hoy"
-                  class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm focus:border-[#10B981] focus:outline-none" />
-                <input id="customMonto" type="number" step="0.01" min="1" required placeholder="$50"
-                  class="w-24 px-3 py-2 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm font-bold focus:border-[#10B981] focus:outline-none" />
-                <button type="submit"
-                  class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm transition">
-                  +
-                </button>
-              </div>
-            </form>
-          </div>
+          <div id="listaAhorros" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
         </div>
-
-        <!-- Columna derecha: Historial de ahorros con opciones de confirmar y eliminar -->
-        <div id="colRight" class="lg:col-span-4">
-          <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm h-full flex flex-col">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="font-display font-bold text-lg text-[#1E293B]">📜 Victorias de Ahorro</h3>
-                <p class="text-xs text-[#64748B]">Marca, edita o elimina tus registros</p>
-              </div>
-              <span id="contadorVictorias" class="px-3 py-1 rounded-full bg-[#F4FBF8] text-[#059669] font-bold text-xs border border-[#10B981]/30">
-                0 registros
-              </span>
-            </div>
-
-            <div id="listaAhorros" class="space-y-2.5 overflow-y-auto max-h-[470px] pr-1"></div>
-          </div>
-        </div>
-
       </div>
+
+      <!-- PESTAÑA 3: MEDALLAS -->
+      <div id="tab-medallas" class="tab-content space-y-5">
+        <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm">
+          <h3 class="font-display font-bold text-lg text-[#1E293B] mb-3">🏅 Tus Medallas</h3>
+          <div id="listaLogros" class="grid grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 4: QR -->
+      <div id="tab-qr" class="tab-content space-y-5 text-center">
+        <div class="bg-white rounded-3xl border border-[#E5E7EB] p-5 shadow-sm inline-block w-full">
+          <h3 class="font-display font-bold text-lg text-[#1E293B]">📱 Tu Progreso</h3>
+          <div class="p-4 rounded-2xl bg-[#FDFBF7] border border-[#E5E7EB] mt-3 inline-block">
+            <img id="imagenQR" src="" alt="QR" class="w-48 h-48 mx-auto rounded-xl" />
+          </div>
+        </div>
+      </div>
+
     </section>
   </main>
 
-  <!-- Ventana modal para editar título, ícono y monto objetivo de la meta -->
+  <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+  <nav id="bottomNav" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E5E7EB] py-2 px-4 shadow-[0_-5px_15px_rgba(0,0,0,0.05)] z-40">
+    <div class="max-w-md mx-auto flex justify-between items-center text-[#64748B] text-[10px] font-bold">
+      <button onclick="cambiarTab('inicio')" class="nav-btn flex flex-col items-center gap-1 text-[#10B981]">
+        <div class="w-10 h-10 rounded-2xl bg-[#F4FBF8] flex items-center justify-center text-xl">🏠</div>
+        Inicio
+      </button>
+      <button onclick="cambiarTab('ahorros')" class="nav-btn flex flex-col items-center gap-1 hover:text-[#10B981] transition">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl">💰</div>
+        Ahorros
+      </button>
+      <button onclick="cambiarTab('medallas')" class="nav-btn flex flex-col items-center gap-1 hover:text-[#10B981] transition">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl">🏅</div>
+        Medallas
+      </button>
+      <button onclick="cambiarTab('qr')" class="nav-btn flex flex-col items-center gap-1 hover:text-[#10B981] transition">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl">📱</div>
+        QR
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL META -->
   <div id="modalMeta" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-[#E5E7EB] max-w-md w-full p-6 shadow-2xl">
-      <h3 class="font-display font-bold text-xl text-[#1E293B] mb-1">🎯 Configurar Meta de Ahorro</h3>
-      <p class="text-xs text-[#64748B] mb-4">Define qué quieres lograr con tus gastos hormiga evitados.</p>
+      <h3 class="font-display font-bold text-xl text-[#1E293B] mb-4">🎯 Meta de Ahorro</h3>
       <form onsubmit="guardarMetaModal(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-[#64748B] mb-1">Ícono</label>
-          <select id="modalMetaIcono" class="w-full px-3 py-2.5 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm">
-            <option value="🏖️">🏖️ Viaje a la Playa</option>
-            <option value="🎧">🎧 Audífonos Pro</option>
-            <option value="🎮">🎮 Consola / Videojuego</option>
-            <option value="💻">💻 Laptop / Setup</option>
-            <option value="👟">👟 Tenis Nuevos</option>
-            <option value="🎯">🎯 Meta Especial</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-[#64748B] mb-1">Nombre de la meta</label>
-          <input id="modalMetaTitulo" type="text" required placeholder="Ej. Viaje a la Playa"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm font-semibold" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-[#64748B] mb-1">Monto objetivo ($)</label>
-          <input id="modalMetaMonto" type="number" step="0.01" min="10" required placeholder="4500"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm font-bold" />
-        </div>
+        <select id="modalMetaIcono" class="w-full px-3 py-2.5 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm">
+          <option value="🏖️">🏖️ Viaje</option>
+          <option value="🎧">🎧 Audífonos</option>
+          <option value="🎮">🎮 Consola</option>
+          <option value="💻">💻 Laptop</option>
+          <option value="👟">👟 Tenis</option>
+          <option value="🎯">🎯 Otro</option>
+        </select>
+        <input id="modalMetaTitulo" type="text" required placeholder="Nombre de la meta" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm font-semibold" />
+        <input id="modalMetaMonto" type="number" step="0.01" min="10" required placeholder="Monto objetivo ($)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FDFBF7] border border-[#E5E7EB] text-sm font-bold" />
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="cerrarModalMeta()" class="px-4 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#64748B]">Cancelar</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold">Guardar Meta</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold">Guardar</button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- Ventana modal que muestra el código QR generado por Flask -->
-  <div id="modalQR" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl border border-[#E5E7EB] max-w-sm w-full p-6 text-center shadow-2xl">
-      <h3 class="font-display font-bold text-xl text-[#1E293B]">📱 QR de Tu Progreso</h3>
-      <p class="text-xs text-[#64748B] mt-1 mb-4">Generado dinámicamente por Flask con Python</p>
-      <div class="p-4 rounded-2xl bg-[#FDFBF7] border border-[#E5E7EB] inline-block">
-        <img id="imagenQR" src="" alt="Código QR de progreso" class="w-48 h-48 mx-auto rounded-xl" />
-      </div>
-      <div class="mt-5">
-        <button onclick="cerrarModalQR()" class="w-full py-2.5 rounded-xl bg-[#1E293B] text-white text-xs font-bold">Cerrar</button>
-      </div>
     </div>
   </div>
 
   <script>
-    // Colores exactos de los 4 temas disponibles para el ajolote
     const TEMAS_AXO = {
-      rosa_clasico: { nombre: 'Rosa Clásico', cuerpo: '#FF7AA2', branquias: '#FF477E', mejillas: '#FFB3C6' },
-      verde_lima:   { nombre: 'Verde Lima',   cuerpo: '#A3E635', branquias: '#10B981', mejillas: '#BEF264' },
-      morado_mistico:{ nombre: 'Morado Místico', cuerpo: '#A78BFA', branquias: '#7C3AED', mejillas: '#DDD6FE' },
-      dorado_ajolote:{ nombre: 'Dorado Ajolote', cuerpo: '#FBBF24', branquias: '#F59E0B', mejillas: '#FDE68A' }
+      rosa_clasico: { nombre: 'Rosa', cuerpo: '#FF7AA2', branquias: '#FF477E', mejillas: '#FFB3C6' },
+      verde_lima:   { nombre: 'Verde', cuerpo: '#A3E635', branquias: '#10B981', mejillas: '#BEF264' },
+      morado_mistico:{ nombre: 'Morado', cuerpo: '#A78BFA', branquias: '#7C3AED', mejillas: '#DDD6FE' },
+      dorado_ajolote:{ nombre: 'Dorado', cuerpo: '#FBBF24', branquias: '#F59E0B', mejillas: '#FDE68A' }
     };
 
-    // Estado global sincronizado con el backend Flask/MySQL
     let estadoApp = null;
     let temaSeleccionadoInicio = 'rosa_clasico';
 
-    function mostrarErrorInicio(mensaje) {
-      const box = document.getElementById('onboardingError');
-      box.textContent = mensaje;
-      box.classList.remove('hidden');
+    // --- NAVEGACIÓN ---
+    function cambiarTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+      
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-[#10B981]');
+        btn.querySelector('div').classList.remove('bg-[#F4FBF8]');
+      });
+      
+      const activeBtn = document.querySelector(`.nav-btn[onclick="cambiarTab('${tabId}')"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('text-[#10B981]');
+        activeBtn.querySelector('div').classList.add('bg-[#F4FBF8]');
+      }
     }
 
-    function limpiarErrorInicio() {
-      const box = document.getElementById('onboardingError');
-      box.textContent = '';
-      box.classList.add('hidden');
-    }
-
-    // Construye el SVG del ajolote con sus 6 branquias externas y expresión facial
+    // --- AJOLOTE SVG ---
     function renderAjoloteSVG(temaKey = 'rosa_clasico', celebrar = false) {
       const t = TEMAS_AXO[temaKey] || TEMAS_AXO.rosa_clasico;
-      const boca = celebrar
-        ? `<path d="M 88 112 Q 100 128 112 112 Z" fill="#9F1239" />`
-        : `<path d="M 88 113 Q 100 122 112 113" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" fill="none" />`;
-
+      const boca = celebrar ? `<path d="M 88 112 Q 100 128 112 112 Z" fill="#9F1239" />` : `<path d="M 88 113 Q 100 122 112 113" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round" fill="none" />`;
       return `
         <svg viewBox="0 0 200 180" class="w-full h-full drop-shadow-sm">
           <path d="M 135 128 Q 178 115 182 138 Q 172 155 130 148 Z" fill="${t.cuerpo}" opacity="0.9" />
@@ -390,7 +313,7 @@
       `;
     }
 
-    // Renderiza los botones circulares de color tanto en inicio como en el tablero
+    // --- SELECTORES DE COLOR ---
     function renderSelectoresColor() {
       const pickerInicio = document.getElementById('onboardingColorPicker');
       const pickerDash = document.getElementById('dashboardColorPicker');
@@ -399,11 +322,7 @@
 
       Object.entries(TEMAS_AXO).forEach(([key, tema]) => {
         const btn1 = document.createElement('button');
-        btn1.type = 'button';
-        btn1.title = tema.nombre;
-        btn1.className = `w-9 h-9 rounded-full border-2 transition transform hover:scale-110 ${
-          temaSeleccionadoInicio === key ? 'border-[#1E293B] scale-110 ring-2 ring-[#10B981]' : 'border-white shadow'
-        }`;
+        btn1.className = `w-9 h-9 rounded-full border-2 transition transform hover:scale-110 ${temaSeleccionadoInicio === key ? 'border-[#1E293B] scale-110 ring-2 ring-[#10B981]' : 'border-white shadow'}`;
         btn1.style.backgroundColor = tema.cuerpo;
         btn1.onclick = () => {
           temaSeleccionadoInicio = key;
@@ -413,130 +332,84 @@
         pickerInicio.appendChild(btn1);
 
         const btn2 = document.createElement('button');
-        btn2.type = 'button';
-        btn2.title = `Cambiar a ${tema.nombre}`;
-        const activo = estadoApp?.mascota?.tema_color === key;
-        btn2.className = `w-6 h-6 rounded-full border transition hover:scale-110 ${
-          activo ? 'border-[#1E293B] scale-110 ring-2 ring-[#10B981]' : 'border-white shadow-xs'
-        }`;
+        btn2.className = `w-6 h-6 rounded-full border transition hover:scale-110 ${estadoApp?.mascota?.tema_color === key ? 'border-[#1E293B] scale-110' : 'border-white'}`;
         btn2.style.backgroundColor = tema.cuerpo;
         btn2.onclick = () => cambiarColorMascota(key);
         pickerDash.appendChild(btn2);
       });
     }
 
-    // Cambia el diseño entre vista amplia de laptop y marco tipo teléfono
-    function setViewport(modo) {
-      const wrapper = document.getElementById('viewportWrapper');
-      const grid = document.getElementById('dashboardGrid');
-      const btnLaptop = document.getElementById('btnViewLaptop');
-      const btnPhone = document.getElementById('btnViewPhone');
-
-      if (modo === 'phone') {
-        wrapper.className = 'phone-frame my-5 p-4 transition-all duration-300';
-        grid.className = 'grid grid-cols-1 gap-4';
-        btnPhone.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#10B981] text-white shadow-sm';
-        btnLaptop.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#F4FBF8] text-[#1E293B] border border-[#E5E7EB]';
-      } else {
-        wrapper.className = 'max-w-7xl mx-auto px-4 py-6 transition-all duration-300';
-        grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-5';
-        btnLaptop.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#10B981] text-white shadow-sm';
-        btnPhone.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#F4FBF8] text-[#1E293B] border border-[#E5E7EB]';
-      }
+    function mostrarErrorInicio(mensaje) {
+      const box = document.getElementById('onboardingError');
+      box.textContent = mensaje;
+      box.classList.remove('hidden');
     }
+    function limpiarErrorInicio() { document.getElementById('onboardingError').classList.add('hidden'); }
 
+    // --- INICIO Y SESIÓN ---
     function mostrarOnboarding() {
       limpiarErrorInicio();
       document.getElementById('onboardingScreen').classList.remove('hidden');
       document.getElementById('dashboardScreen').classList.add('hidden');
+      document.getElementById('bottomNav').classList.add('hidden');
       document.getElementById('onboardingAxoContainer').innerHTML = renderAjoloteSVG(temaSeleccionadoInicio, false);
       renderSelectoresColor();
     }
 
-    // Inicia sesión con nombre y PIN
     async function iniciarSesionNombre(e) {
       e.preventDefault();
       limpiarErrorInicio();
-
       const inputNombre = document.getElementById('inputNombreUsuario');
-      const inputPin = document.getElementById('inputPinUsuario');
       const btn = document.getElementById('btnEmpezar');
-      
       const nombre = inputNombre.value.trim();
-      const pin = inputPin.value.trim();
 
-      if (!nombre || !pin) {
-        mostrarErrorInicio('Escribe tu nombre y tu PIN antes de continuar.');
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Entrando...';
+      if (!nombre) { mostrarErrorInicio('Escribe tu nombre.'); return; }
+      btn.disabled = true; btn.textContent = 'Entrando...';
 
       try {
         const resUsuario = await fetch('/api/usuario', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nombre, pin }) // NUEVO: Enviamos el PIN
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nombre: nombre })
         });
-
-        const texto = await resUsuario.text();
-        let data = {};
-        try {
-          data = JSON.parse(texto);
-        } catch {
-          throw new Error('Respuesta no válida del servidor.');
-        }
-
-        if (!resUsuario.ok) {
-          throw new Error(data.error || `Error (${resUsuario.status}) al conectar con MySQL.`);
-        }
+        const data = await resUsuario.json();
+        if (!resUsuario.ok) throw new Error(data.error || 'Error al conectar');
 
         estadoApp = data;
 
-        // Aplicamos el color del ajolote elegido en la pantalla de inicio
         if (temaSeleccionadoInicio && data.mascota?.tema_color !== temaSeleccionadoInicio) {
-          const resMascota = await fetch('/api/mascota', { // NUEVO: Quitamos el ID de la URL
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tema_color: temaSeleccionadoInicio })
+          const resMascota = await fetch('/api/mascota', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id_usuario: data.usuario.id_usuario, tema_color: temaSeleccionadoInicio })
           });
-          if (resMascota.ok) {
-            estadoApp = await resMascota.json();
-          }
+          if (resMascota.ok) estadoApp = await resMascota.json();
         }
 
         document.getElementById('onboardingScreen').classList.add('hidden');
         document.getElementById('dashboardScreen').classList.remove('hidden');
+        document.getElementById('bottomNav').classList.remove('hidden');
+        cambiarTab('inicio');
         renderDashboard();
       } catch (err) {
-        mostrarErrorInicio(err.message || 'No se pudo conectar con el servidor.');
+        mostrarErrorInicio(err.message || 'No se pudo conectar.');
       } finally {
-        btn.disabled = false;
-        btn.textContent = '¡Entrar a mi cuenta! 🚀';
+        btn.disabled = false; btn.textContent = '¡Entrar a mi cuenta! 🚀';
       }
     }
 
-    // NUEVO: Función para cerrar sesión
     async function cerrarSesion() {
       await fetch('/api/logout', { method: 'POST' });
       estadoApp = null;
       document.getElementById('inputNombreUsuario').value = '';
-      document.getElementById('inputPinUsuario').value = '';
       mostrarOnboarding();
     }
 
     async function cambiarColorMascota(temaColor) {
       if (!estadoApp) return;
-      const res = await fetch('/api/mascota', { // NUEVO: Quitamos el ID
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tema_color: temaColor })
+      const res = await fetch('/api/mascota', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_usuario: estadoApp.usuario.id_usuario, tema_color: temaColor })
       });
-      if (res.ok) {
-        estadoApp = await res.json();
-        renderDashboard();
-      }
+      if (res.ok) { estadoApp = await res.json(); renderDashboard(); }
     }
 
     function rotarColorAjolote() {
@@ -546,24 +419,20 @@
       cambiarColorMascota(siguiente);
     }
 
+    // --- AHORROS ---
     async function registrarAhorroRapido(cat) {
       if (!estadoApp) return;
-      const res = await fetch('/api/ahorros', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch('/api/ahorro', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          // NUEVO: Ya no enviamos id_usuario, el backend lo sabe por la cookie
+          id_usuario: estadoApp.usuario.id_usuario,
           id_categoria: cat.id_categoria,
           concepto: `Evité ${cat.nombre}`,
-          monto: cat.monto_sugerido,
-          confirmado: true
+          monto: cat.monto_sugerido || 20
         })
       });
       const data = await res.json();
-      if (res.ok) {
-        estadoApp = data.estado;
-        renderDashboard(true);
-      }
+      if (res.ok) { estadoApp = data; renderDashboard(true); }
     }
 
     async function registrarAhorroPersonalizado(e) {
@@ -573,47 +442,31 @@
       const monto = parseFloat(document.getElementById('customMonto').value);
       if (!concepto || isNaN(monto) || monto <= 0) return;
 
-      const res = await fetch('/api/ahorros', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          // NUEVO: Ya no enviamos id_usuario
-          concepto,
-          monto,
-          confirmado: true
-        })
+      const res = await fetch('/api/ahorro', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_usuario: estadoApp.usuario.id_usuario, concepto, monto })
       });
       const data = await res.json();
       if (res.ok) {
         document.getElementById('customConcepto').value = '';
         document.getElementById('customMonto').value = '';
-        estadoApp = data.estado;
-        renderDashboard(true);
-      }
-    }
-
-    async function alternarConfirmado(ahorro) {
-      const res = await fetch(`/api/ahorros/${ahorro.id_ahorro}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmado: !ahorro.confirmado })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        estadoApp = data.estado;
-        renderDashboard();
+        estadoApp = data; renderDashboard(true);
       }
     }
 
     async function eliminarRegistro(idAhorro) {
       const res = await fetch(`/api/ahorros/${idAhorro}`, { method: 'DELETE' });
-      const data = await res.json();
       if (res.ok) {
-        estadoApp = data.estado;
-        renderDashboard();
+        // Recargamos el estado completo para actualizar todo
+        const resEstado = await fetch('/api/usuario', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre: estadoApp.usuario.nombre })
+        });
+        if(resEstado.ok) { estadoApp = await resEstado.json(); renderDashboard(); }
       }
     }
 
+    // --- MODAL META ---
     function abrirModalMeta() {
       if (!estadoApp?.meta) return;
       document.getElementById('modalMetaTitulo').value = estadoApp.meta.titulo;
@@ -621,54 +474,35 @@
       document.getElementById('modalMetaIcono').value = estadoApp.meta.icono || '🎯';
       document.getElementById('modalMeta').classList.remove('hidden');
     }
-
-    function cerrarModalMeta() {
-      document.getElementById('modalMeta').classList.add('hidden');
-    }
+    function cerrarModalMeta() { document.getElementById('modalMeta').classList.add('hidden'); }
 
     async function guardarMetaModal(e) {
       e.preventDefault();
       const titulo = document.getElementById('modalMetaTitulo').value.trim();
       const monto_objetivo = parseFloat(document.getElementById('modalMetaMonto').value);
       const icono = document.getElementById('modalMetaIcono').value;
-
-      const res = await fetch(`/api/meta`, { // NUEVO: Quitamos el ID
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ titulo, monto_objetivo, icono })
+      const res = await fetch(`/api/meta`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_usuario: estadoApp.usuario.id_usuario, titulo, monto_objetivo, icono })
       });
-      if (res.ok) {
-        estadoApp = await res.json();
-        cerrarModalMeta();
-        renderDashboard();
-      }
+      if (res.ok) { estadoApp = await res.json(); cerrarModalMeta(); renderDashboard(); }
     }
 
-    function abrirModalQR() {
-      if (!estadoApp) return;
-      // NUEVO: Quitamos el id_usuario de la URL
-      document.getElementById('imagenQR').src = `/api/qr?t=${Date.now()}`;
-      document.getElementById('modalQR').classList.remove('hidden');
-    }
-
-    function cerrarModalQR() {
-      document.getElementById('modalQR').classList.add('hidden');
-    }
-
-    // Dibuja todo el tablero con los datos actualizados del usuario
+    // --- RENDERIZADO GENERAL ---
     function renderDashboard(celebrar = false) {
       if (!estadoApp) return;
       const { usuario, mascota, meta, racha, categorias, logros, ahorros } = estadoApp;
       const tema = mascota?.tema_color || 'rosa_clasico';
 
       document.getElementById('saludoUsuario').textContent = `¡HOLA, ${usuario.nombre.toUpperCase()}! 👋`;
-      document.getElementById('textoRacha').textContent = `${racha?.racha_actual || 0} días`;
-      document.getElementById('textoNivel').textContent = `Nivel ${mascota?.nivel || 1}`;
-      document.getElementById('badgeNombreMascota').textContent = `🦎 ${mascota?.nombre_mascota || 'Axo'} • ${TEMAS_AXO[tema]?.nombre || 'Rosa'}`;
+      document.getElementById('textoRacha').textContent = `${racha?.racha_actual || 0}d`;
+      document.getElementById('textoNivel').textContent = `${mascota?.nivel || 1}`;
+      document.getElementById('badgeNombreMascota').textContent = `🦎 ${mascota?.nombre_mascota || 'Axo'}`;
 
       document.getElementById('headerMiniAxo').innerHTML = renderAjoloteSVG(tema, false);
       const mainAxo = document.getElementById('mainAxoContainer');
       mainAxo.innerHTML = renderAjoloteSVG(tema, celebrar);
+      
       if (celebrar) {
         mainAxo.classList.remove('axo-celebrate');
         void mainAxo.offsetWidth;
@@ -681,119 +515,82 @@
         document.getElementById('metaIcono').textContent = meta.icono || '🏖️';
         document.getElementById('metaEmojiDestino').textContent = `${meta.icono || '🎯'} Meta`;
         document.getElementById('metaTitulo').textContent = meta.titulo;
-        document.getElementById('metaSubtitulo').textContent =
-          `$${meta.monto_actual.toLocaleString('es-MX', { minimumFractionDigits: 2 })} de $${meta.monto_objetivo.toLocaleString('es-MX', { minimumFractionDigits: 2 })} ahorrados`;
+        document.getElementById('metaSubtitulo').textContent = `$${meta.monto_actual.toLocaleString('es-MX', { minimumFractionDigits: 2 })} de $${meta.monto_objetivo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
         document.getElementById('barraProgresoMeta').style.width = `${meta.porcentaje}%`;
-        document.getElementById('metaPorcentaje').textContent = `${meta.porcentaje}% completado`;
+        document.getElementById('metaPorcentaje').textContent = `${meta.porcentaje}%`;
         document.getElementById('metaFaltante').textContent = `Faltan $${faltante.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-
+        
+        // Animación del sendero
         document.getElementById('senderoFill').style.width = `${meta.porcentaje}%`;
         document.getElementById('senderoAxoDot').style.left = `calc(${Math.min(96, meta.porcentaje)}%)`;
-        document.getElementById('textoMotivacion').textContent =
-          meta.porcentaje >= 100 ? '🎉 ¡Meta alcanzada!' : `¡Llevas ${meta.porcentaje}% hacia tu meta!`;
+        document.getElementById('textoMotivacion').textContent = meta.porcentaje >= 100 ? '🎉 ¡Meta lograda!' : `¡Llevas ${meta.porcentaje}%!`;
       }
 
+      // Botones Rápidos
       const gridBotones = document.getElementById('botonesRapidosGrid');
       gridBotones.innerHTML = '';
       (categorias || []).forEach(cat => {
         const btn = document.createElement('button');
-        btn.type = 'button';
         btn.onclick = () => registrarAhorroRapido(cat);
         btn.className = 'p-3 rounded-2xl bg-[#F4FBF8] hover:bg-[#10B981] hover:text-white border border-[#E5E7EB] transition text-center group active:scale-95';
         btn.innerHTML = `
           <div class="text-2xl mb-1">${cat.emoji}</div>
           <div class="text-xs font-bold leading-tight">${cat.nombre}</div>
-          <div class="text-xs font-extrabold text-[#059669] group-hover:text-white mt-0.5">+$${cat.monto_sugerido}</div>
+          <div class="text-xs font-extrabold text-[#059669] group-hover:text-white mt-0.5">+$${cat.monto_sugerido || 20}</div>
         `;
         gridBotones.appendChild(btn);
       });
 
+      // Logros
       const listaLogros = document.getElementById('listaLogros');
       listaLogros.innerHTML = '';
       (logros || []).forEach(lg => {
         const card = document.createElement('div');
-        card.className = `p-3 rounded-2xl border text-left transition ${
-          lg.desbloqueado
-            ? 'bg-[#F4FBF8] border-[#10B981]/40 opacity-100'
-            : 'bg-slate-50 border-[#E5E7EB] opacity-55'
-        }`;
+        card.className = `p-3 rounded-2xl border text-left transition ${lg.desbloqueado ? 'bg-[#F4FBF8] border-[#10B981]/40' : 'bg-slate-50 border-[#E5E7EB] opacity-50'}`;
         card.innerHTML = `
-          <div class="text-xl mb-1">${lg.icono}</div>
+          <div class="text-2xl mb-1">${lg.icono}</div>
           <div class="text-xs font-bold text-[#1E293B]">${lg.titulo}</div>
-          <div class="text-[11px] text-[#64748B] leading-snug mt-0.5">${lg.descripcion}</div>
+          <div class="text-[10px] text-[#64748B] mt-0.5">${lg.descripcion}</div>
         `;
         listaLogros.appendChild(card);
       });
 
+      // Historial
       const listaAhorros = document.getElementById('listaAhorros');
       listaAhorros.innerHTML = '';
-      document.getElementById('contadorVictorias').textContent = `${ahorros.length} registros`;
+      document.getElementById('contadorVictorias').textContent = `${ahorros.length}`;
 
       if (!ahorros.length) {
-        listaAhorros.innerHTML = `
-          <div class="text-center py-8 text-xs text-[#64748B]">
-            Aún no tienes ahorros registrados. ¡Presiona un botón rápido para empezar! 🦎
-          </div>
-        `;
+        listaAhorros.innerHTML = `<div class="text-center py-6 text-xs text-[#64748B]">Aún no tienes ahorros registrados. 🦎</div>`;
         return;
       }
 
       ahorros.forEach(item => {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#FDFBF7] border border-[#E5E7EB]';
+        row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#E5E7EB]';
         row.innerHTML = `
-          <div class="flex items-center gap-2.5 min-w-0">
-            <input type="checkbox" ${item.confirmado ? 'checked' : ''}
-              class="w-4 h-4 accent-[#10B981] cursor-pointer"
-              title="Confirmar o pausar ahorro" />
-            <span class="text-xl">${item.categoria_emoji || '✨'}</span>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg">${item.categoria_emoji || '✨'}</span>
             <div class="min-w-0">
-              <p class="text-xs font-bold text-[#1E293B] truncate ${item.confirmado ? '' : 'line-through opacity-50'}">
-                ${item.concepto}
-              </p>
-              <p class="text-[11px] text-[#64748B]">${item.categoria_nombre}</p>
+              <p class="text-xs font-bold text-[#1E293B] truncate">${item.concepto}</p>
+              <p class="text-[10px] text-[#64748B]">${item.categoria_nombre}</p>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-[#10B981]/15 text-[#059669]">
+            <span class="text-xs font-extrabold px-2 py-1 rounded-lg bg-[#10B981]/15 text-[#059669]">
               +$${item.monto.toFixed(2)}
             </span>
-            <button type="button" title="Eliminar"
-              class="w-7 h-7 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white text-xs font-bold transition">
-              ✕
-            </button>
+            <button onclick="eliminarRegistro(${item.id_ahorro})" class="w-6 h-6 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white text-[10px] font-bold transition">✕</button>
           </div>
         `;
-        row.querySelector('input').onchange = () => alternarConfirmado(item);
-        row.querySelector('button').onclick = () => eliminarRegistro(item.id_ahorro);
         listaAhorros.appendChild(row);
       });
     }
 
-    // NUEVO: Verifica si el usuario ya tiene una sesión activa al recargar la página
-    async function verificarSesionActiva() {
-      try {
-        const res = await fetch('/api/estado');
-        if (res.ok) {
-          estadoApp = await res.json();
-          document.getElementById('onboardingScreen').classList.add('hidden');
-          document.getElementById('dashboardScreen').classList.remove('hidden');
-          renderDashboard();
-          return true;
-        }
-      } catch (e) {
-        console.log("No hay sesión activa");
-      }
-      return false;
-    }
-
-    // Al cargar la página, verificamos la sesión o mostramos el inicio
-    window.addEventListener('DOMContentLoaded', async () => {
-      const sesionActiva = await verificarSesionActiva();
-      if (!sesionActiva) {
-        mostrarOnboarding();
-      }
+    window.addEventListener('DOMContentLoaded', () => {
+      mostrarOnboarding();
+      document.getElementById('imagenQR').src = `/api/qr?t=${Date.now()}`;
     });
   </script>
 </body>
-</html> 
+</html>
