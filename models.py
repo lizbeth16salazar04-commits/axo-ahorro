@@ -1,6 +1,5 @@
 # ==========================================
 # ARCHIVO: models.py
-# Descripción: Lógica de base de datos para AxoAhorro
 # ==========================================
 from datetime import date, datetime
 import pymysql
@@ -37,7 +36,6 @@ def registrar_o_actualizar_usuario(nombre: str):
             existente = cur.fetchone()
 
             if existente:
-                # Si ya existe, solo tomamos su ID
                 id_usuario = existente["id_usuario"]
             else:
                 # Si es nuevo, lo insertamos
@@ -53,7 +51,7 @@ def registrar_o_actualizar_usuario(nombre: str):
                 # Creamos su meta inicial
                 cur.execute("""
                     INSERT INTO metas (id_usuario, titulo, monto_objetivo, monto_actual)
-                    VALUES (%s, 'Viaje a la Playa', 4500.00, 0.00)
+                    VALUES (%s, 'Mi primer ahorro', 1000.00, 0.00)
                 """, (id_usuario,))
 
                 # Creamos su registro de rachas
@@ -268,4 +266,3 @@ def obtener_estado_completo(id_usuario: int):
         }
     finally:
         conn.close()
-        
